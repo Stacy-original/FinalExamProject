@@ -1,0 +1,137 @@
+@host = http://localhost:3000/items
+
+GET {{host}}
+
+###
+
+GET {{host}}?name=Admin
+
+###
+
+GET {{host}}?access_level=5
+
+###
+
+GET {{host}}?can_manage_courses=true
+
+###
+
+GET {{host}}/1
+
+###
+
+GET {{host}}/9999
+
+###
+
+GET {{host}}/abc
+
+###
+
+POST {{host}}
+Content-Type: application/json
+
+{
+  "name": "Admin",
+  "description": "Full system access",
+  "access_level": 10,
+  "can_manage_courses": true
+}
+
+###
+
+POST {{host}}
+Content-Type: application/json
+
+{
+  "name": "Student",
+  "access_level": 1
+}
+
+###
+
+POST {{host}}
+Content-Type: application/json
+
+{
+  "name": "Admin",
+  "access_level": 5
+}
+
+###
+
+POST {{host}}
+Content-Type: application/json
+
+{
+  "name": "Teacher",
+  "access_level": 11
+}
+
+###
+
+POST {{host}}
+Content-Type: application/json
+
+{
+  "description": "No name"
+}
+
+###
+
+PUT {{host}}/2
+Content-Type: application/json
+
+{
+  "name": "Teacher",
+  "description": "Can manage own courses",
+  "access_level": 6,
+  "can_manage_courses": true
+}
+
+###
+
+PUT {{host}}/2
+Content-Type: application/json
+
+{
+  "name": "Teacher",
+  "access_level": 6
+}
+
+###
+
+PUT {{host}}/9999
+Content-Type: application/json
+
+{
+  "name": "Ghost",
+  "access_level": 3,
+  "can_manage_courses": false
+}
+
+###
+
+PATCH {{host}}/2
+Content-Type: application/json
+
+{
+  "access_level": 7
+}
+
+###
+
+PATCH {{host}}/2
+Content-Type: application/json
+
+{
+  "can_manage_courses": "yes"
+}
+
+###
+
+DELETE {{host}}/2
+
+###
+
+DELETE {{host}}/9999

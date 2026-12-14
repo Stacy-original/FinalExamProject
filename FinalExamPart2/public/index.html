@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Roles</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 15px; }
+        form, .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px; align-items: center; }
+        input, select, button { padding: 6px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+        #msg { min-height: 20px; margin-bottom: 10px; }
+        .error { color: #c00; }
+        .ok { color: #070; }
+        #access_level, #fLevel { width: 140px; }
+    </style>
+</head>
+<body>
+<h1>Roles</h1>
+
+<div id="msg"></div>
+
+<form id="roleForm">
+    <input type="hidden" id="roleId">
+    <input id="name" placeholder="Name" required maxlength="50">
+    <input id="description" placeholder="Description" maxlength="255">
+    <input id="access_level" type="number" min="1" max="10" placeholder="Access level" required>
+    <label><input id="can_manage_courses" type="checkbox"> Can manage courses</label>
+    <button type="submit" id="submitBtn">Create</button>
+    <button type="button" id="cancelBtn" hidden>Cancel</button>
+</form>
+
+<div class="filters">
+    <input id="fName" placeholder="Filter by name">
+    <input id="fLevel" type="number" min="1" max="10" placeholder="Access level">
+    <select id="fManage">
+        <option value="">Any</option>
+        <option value="true">Can manage</option>
+        <option value="false">Cannot manage</option>
+    </select>
+    <button id="filterBtn">Filter</button>
+    <button id="resetBtn">Reset</button>
+    <input id="findId" type="number" min="1" placeholder="Find by ID">
+    <button id="findBtn">Find</button>
+</div>
+
+<table>
+    <thead>
+    <tr><th>ID</th><th>Name</th><th>Description</th><th>Access</th><th>Manage courses</th><th>Actions</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+</table>
+
+<script>
+    const API = '/items'
+    const $ = (id) => document.getElementById(id)
+
+    function showMsg(text, type) {
+        $('msg').textContent = text
+        $('msg').className = type
+    }
+
+    async function request(url, options = {}) {
+        const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...options })
+        const body = await res.text()
+        const data = body ? JSON.parse(body) : null
+        if (!res.ok) throw new Error(data?.error || `Error ${res.status}`)
+        return data
+    }
+
+    function render(roles) {
+        $('rows').innerHTML = ''
+        roles.forEach(r => {
+            const tr = document.createElement('tr')
+            tr.innerHTML = `
+            <td>${r.id}</td>
+            <td></td>
+            <td></td>
+            <td>${r.access_level}</td>
+            <td>${r.can_manage_courses ? 'Yes' : 'No'}</td>
+            <td>
+                <button data-edit>Edit</button>
+                <button data-toggle>Toggle</button>
+                <button data-delete>Delete</button>
+            </td>`
+            tr.children[1].textContent = r.name
+            tr.children[2].textContent = r.description ?? ''
+            tr.querySelector('[data-edit]').onclick = () => startEdit(r)
+            tr.querySelector('[data-toggle]').onclick = () => toggleManage(r)
+            tr.querySelector('[data-delete]').onclick = () => removeRole(r.id)
+            $('rows').appendChild(tr)
+        })
+    }
+
+    async function loadRoles() {
+        const params = new URLSearchParams()
+        if ($('fName').value) params.append('name', $('fName').value)
+        if ($('fLevel').value) params.append('access_level', $('fLevel').value)
+        if ($('fManage').value) params.append('can_manage_courses', $('fManage').value)
+        try {
+            render(await request(`${API}?${params}`))
+        } catch (err) {
+            showMsg(err.message, 'error')
+        }
+    }
+
+    async function findById() {
+        const id = $('findId').value
+        if (!id) return loadRoles()
+        try {
+            render([await request(`${API}/${id}`)])
+            showMsg('', '')
+        } catch (err) {
+            render([])
+            showMsg(err.message === 'Error 404' ? 'Role not found' : err.message, 'error')
+        }
+    }
+
+    function startEdit(r) {
+        $('roleId').value = r.id
+        $('name').value = r.name
+        $('description').value = r.description ?? ''
+        $('access_level').value = r.access_level
+        $('can_manage_courses').checked = r.can_manage_courses
+        $('submitBtn').textContent = 'Update'
+        $('cancelBtn').hidden = false
+    }
+
+    function resetForm() {
+        $('roleForm').reset()
+        $('roleId').value = ''
+        $('submitBtn').textContent = 'Create'
+        $('cancelBtn').hidden = true
+    }
+
+    async function saveRole(e) {
+        e.preventDefault()
+        const id = $('roleId').value
+        const role = {
+            name: $('name').value.trim(),
+            description: $('description').value.trim() || null,
+            access_level: Number($('access_level').value),
+            can_manage_courses: $('can_manage_courses').checked
+        }
+        try {
+            if (id) {
+                await request(`${API}/${id}`, { method: 'PUT', body: JSON.stringify(role) })
+                showMsg('Role updated', 'ok')
+            } else {
+                await request(API, { method: 'POST', body: JSON.stringify(role) })
+                showMsg('Role created', 'ok')
+            }
+            resetForm()
+            loadRoles()
+        } catch (err) {
+            showMsg(err.message, 'error')
+        }
+    }
+
+    async function toggleManage(r) {
+        try {
+            await request(`${API}/${r.id}`, { method: 'PATCH', body: JSON.stringify({ can_manage_courses: !r.can_manage_courses }) })
+            showMsg('Role updated', 'ok')
+            loadRoles()
+        } catch (err) {
+            showMsg(err.message, 'error')
+        }
+    }
+
+    async function removeRole(id) {
+        if (!confirm('Delete this role?')) return
+        try {
+            await request(`${API}/${id}`, { method: 'DELETE' })
+            showMsg('Role deleted', 'ok')
+            loadRoles()
+        } catch (err) {
+            showMsg(err.message, 'error')
+        }
+    }
+
+    $('roleForm').onsubmit = saveRole
+    $('cancelBtn').onclick = resetForm
+    $('filterBtn').onclick = loadRoles
+    $('findBtn').onclick = findById
+    $('resetBtn').onclick = () => {
+        $('fName').value = ''
+        $('fLevel').value = ''
+        $('fManage').value = ''
+        $('findId').value = ''
+        loadRoles()
+    }
+
+    loadRoles()
+</script>
+</body>
+</html>
