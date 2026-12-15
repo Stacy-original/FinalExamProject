@@ -4,7 +4,7 @@ GET {{host}}
 
 ###
 
-GET {{host}}?name=Admin
+GET {{host}}?name=Administrator
 
 ###
 

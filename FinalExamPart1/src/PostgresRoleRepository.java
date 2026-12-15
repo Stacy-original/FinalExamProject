@@ -53,8 +53,7 @@ public class PostgresRoleRepository implements RoleRepository {
 
     @Override
     public Role create(Role role) {
-        String sql = "INSERT INTO role (name, description, access_level, can_manage_courses) "
-                   + "VALUES (?, ?, ?, ?) RETURNING id";
+        String sql = "INSERT INTO role (name, description, access_level, can_manage_courses) VALUES (?, ?, ?, ?) RETURNING id";
         try (Connection con = connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
             bindFields(ps, role);
@@ -70,8 +69,7 @@ public class PostgresRoleRepository implements RoleRepository {
 
     @Override
     public void update(Role role) {
-        String sql = "UPDATE role SET name = ?, description = ?, access_level = ?, can_manage_courses = ? "
-                   + "WHERE id = ?";
+        String sql = "UPDATE role SET name = ?, description = ?, access_level = ?, can_manage_courses = ? WHERE id = ?";
         try (Connection con = connect();
              PreparedStatement ps = con.prepareStatement(sql)) {
             bindFields(ps, role);
